@@ -1,0 +1,127 @@
+table controle_source
+	lineageTag: 3010a995-5e87-4ad3-8da0-c4c0cc7df931
+
+	column lignes_source
+		dataType: int64
+		formatString: 0
+		lineageTag: 5c9d3162-5b97-453f-be6d-034fabeeedd6
+		summarizeBy: sum
+		sourceColumn: lignes_source
+
+		annotation SummarizationSetBy = Automatic
+
+	column montant_source
+		dataType: double
+		lineageTag: 9232e014-5163-40b8-89d2-5228f6e86c0e
+		summarizeBy: sum
+		sourceColumn: montant_source
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column lignes_copie_1
+		dataType: int64
+		formatString: 0
+		lineageTag: a299f4df-1a36-4ef2-834e-f7082f893db0
+		summarizeBy: sum
+		sourceColumn: lignes_copie_1
+
+		annotation SummarizationSetBy = Automatic
+
+	column montant_copie_1
+		dataType: double
+		lineageTag: 5daabb7e-544b-44a2-91aa-2ec9ee1429d4
+		summarizeBy: sum
+		sourceColumn: montant_copie_1
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column lignes_copie_2
+		dataType: int64
+		formatString: 0
+		lineageTag: 623af81e-828e-4553-a223-eb89748aab71
+		summarizeBy: sum
+		sourceColumn: lignes_copie_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column montant_copie_2
+		dataType: double
+		lineageTag: 009c9959-5cb1-4a49-8568-d31814e9837b
+		summarizeBy: sum
+		sourceColumn: montant_copie_2
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition controle_source = m
+		mode: import
+		source = ```
+				let
+				    
+				// Une seule ligne de totaux, lue sur la source avant nettoyage. Elle sert aux tests de qualité.
+				    
+				Source = Table.SelectColumns(ventes_brutes, {"feuille", "date_facture", "quantite", "prix_unitaire"}),
+				    
+				AvecMontant = Table.AddColumn(Source, "montant", each
+				        
+				Number.From([quantite]) * Number.From([prix_unitaire]), type number),
+				    
+				// Feuille 1 : lignes à partir du 1er décembre 2010. Feuille 2 : lignes jusqu'au 9 décembre 2010 à 20 h 01.
+				    
+				AvecCopie = Table.AddColumn(AvecMontant, "copie", each
+				        
+				let d = DateTime.From([date_facture], "en-US") in
+				            
+				if [feuille] = "Year 2009-2010" and d >= #datetime(2010, 12, 1, 0, 0, 0) then 1
+				            
+				else if [feuille] = "Year 2010-2011" and d <= #datetime(2010, 12, 9, 20, 1, 0) then 2
+				            
+				else 0, Int64.Type),
+				    
+				Totaux = Table.Group(AvecCopie, {"copie"}, {
+				        
+				{"lignes", each Table.RowCount(_), Int64.Type},
+				        
+				{"montant", each List.Sum([montant]), type number}
+				    
+				}),
+				    
+				Lire = (numero as number, colonne as text) as number =>
+				        
+				Record.Field(Table.SelectRows(Totaux, each [copie] = numero){0}, colonne),
+				    
+				Resultat = #table(
+				        
+				type table [
+				            
+				lignes_source = Int64.Type, montant_source = number,
+				            
+				lignes_copie_1 = Int64.Type, montant_copie_1 = number,
+				            
+				lignes_copie_2 = Int64.Type, montant_copie_2 = number
+				        
+				],
+				        
+				{{
+				            
+				List.Sum(Totaux[lignes]), List.Sum(Totaux[montant]),
+				            
+				Lire(1, "lignes"), Lire(1, "montant"),
+				            
+				Lire(2, "lignes"), Lire(2, "montant")
+				        
+				}})
+				in
+				    
+				Resultat
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

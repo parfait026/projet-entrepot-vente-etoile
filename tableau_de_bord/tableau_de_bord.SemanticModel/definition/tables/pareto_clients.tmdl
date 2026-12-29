@@ -1,0 +1,55 @@
+/// 101 points de la courbe : part du CA brut faite par les 0 %, 1 %, ... 100 % plus gros clients.
+table pareto_clients
+	lineageTag: a228f805-8a34-50ac-8756-271d77ec5eaf
+
+	measure 'Part cumulée du CA brut' = MAX(pareto_clients[part_ca])
+		formatString: 0.0 %
+		lineageTag: 466b3595-5ba3-55ee-84f4-cd08deba7ee2
+
+	measure 'Seuil de 80 %' = 0.8
+		formatString: 0 %
+		lineageTag: 568e81ca-1877-5c0b-a444-d80dff540092
+
+	measure 'Part des clients qui font 80 % du CA' = MINX(FILTER(ALL(pareto_clients), pareto_clients[part_ca] >= 0.8), pareto_clients[part_clients])
+		formatString: 0 %
+		lineageTag: b0494c37-2321-5ec0-929d-ff001ee51f62
+
+	column part_clients
+		formatString: 0 %
+		lineageTag: 138d2e91-e7d7-5edc-93fb-ab9e09fbf2e8
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [part_clients]
+
+		annotation SummarizationSetBy = User
+
+	column part_ca
+		formatString: 0.0 %
+		lineageTag: f79a9b4c-1453-5d12-bb4d-b7ee2cff759a
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [part_ca]
+
+		annotation SummarizationSetBy = User
+
+	partition pareto_clients = calculated
+		mode: import
+		source =
+				VAR nombre_clients = COUNTROWS(segments_clients)
+				VAR ca_total = SUM(segments_clients[ca_brut_client])
+				RETURN
+				    SELECTCOLUMNS(
+				        GENERATESERIES(0, 100, 1),
+				        "part_clients", DIVIDE([Value], 100),
+				        "part_ca",
+				            VAR nombre = ROUNDUP(DIVIDE(nombre_clients * [Value], 100), 0)
+				            VAR plus_gros =
+				                TOPN(
+				                    nombre,
+				                    segments_clients,
+				                    segments_clients[ca_brut_client], DESC,
+				                    segments_clients[client], ASC
+				                )
+				            RETURN DIVIDE(SUMX(plus_gros, segments_clients[ca_brut_client]), ca_total) + 0
+				    )
+

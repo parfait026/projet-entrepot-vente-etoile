@@ -1,0 +1,124 @@
+/// Un client identifié par ligne, rangé dans un seul des 4 segments.
+table segments_clients
+	lineageTag: 913f2d1d-b677-5b28-8630-26685e2bc2ec
+
+	measure 'Clients du segment' = COUNTROWS(segments_clients)
+		formatString: #,0
+		lineageTag: 5fb99548-ca57-59c0-85c6-a91028a2ffef
+
+	measure 'Part des clients' = DIVIDE([Clients du segment], CALCULATE([Clients du segment], ALL(segments_clients)))
+		formatString: 0.0 %
+		lineageTag: eec23efd-464f-5ea8-98ce-df1b933fc655
+
+	measure 'CA brut du segment' = SUM(segments_clients[ca_brut_client])
+		formatString: #,0
+		lineageTag: 12098418-0a48-5bd3-989d-e9016bf2d78d
+
+	measure 'Part du CA brut' = DIVIDE([CA brut du segment], CALCULATE([CA brut du segment], ALL(segments_clients)))
+		formatString: 0.0 %
+		lineageTag: 30d09373-c4ac-5ba5-9bd0-35deb37820f7
+
+	measure 'CA brut par client' = DIVIDE([CA brut du segment], [Clients du segment])
+		formatString: #,0
+		lineageTag: 855b453d-3661-57ac-ba21-759db9b42d84
+
+	column client
+		lineageTag: ac038c6a-7353-5a78-a97f-6eeb7d65ff88
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [client]
+
+		annotation SummarizationSetBy = User
+
+	column dernier_achat
+		formatString: dd/mm/yyyy
+		lineageTag: c84c4e2e-e825-57f2-968f-8e8b25caf8b8
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [dernier_achat]
+
+		annotation SummarizationSetBy = User
+
+	column jours_d_achat
+		formatString: 0
+		lineageTag: ca244a99-beb2-5747-8f92-dee6590f0f6b
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [jours_d_achat]
+
+		annotation SummarizationSetBy = User
+
+	column jours_sans_achat
+		formatString: 0
+		lineageTag: eb6e2724-a388-5ebb-8d06-518ebc8b14cd
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [jours_sans_achat]
+
+		annotation SummarizationSetBy = User
+
+	column ca_brut_client
+		formatString: #,0
+		lineageTag: b4d2d14c-0a08-51a8-b566-ccf7ff8b4d30
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [ca_brut_client]
+
+		annotation SummarizationSetBy = User
+
+	column segment
+		lineageTag: 10d7eece-09de-5871-a6a4-be651fcd2748
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [segment]
+		sortByColumn: ordre
+
+		annotation SummarizationSetBy = User
+
+	column ordre
+		isHidden
+		formatString: 0
+		lineageTag: 307b995e-deb3-590a-892c-b096c6e32427
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [ordre]
+
+		annotation SummarizationSetBy = User
+
+	partition segments_clients = calculated
+		mode: import
+		source =
+				VAR fin_des_donnees = DATE(2011, 12, 9)
+				VAR clients =
+				    ADDCOLUMNS(
+				        FILTER(dim_client, dim_client[cle_client] <> -1 && NOT ISBLANK(dim_client[date_dernier_achat])),
+				        "@ca", [CA brut],
+				        "@jours", [Jours d'achat],
+				        "@absence", DATEDIFF(dim_client[date_dernier_achat], fin_des_donnees, DAY)
+				    )
+				RETURN
+				    SELECTCOLUMNS(
+				        FILTER(clients, [@ca] > 0),
+				        "client", dim_client[code_client],
+				        "dernier_achat", dim_client[date_dernier_achat],
+				        "jours_d_achat", [@jours],
+				        "jours_sans_achat", [@absence],
+				        "ca_brut_client", [@ca],
+				        "segment",
+				            SWITCH(
+				                TRUE(),
+				                [@jours] >= 5 && [@absence] <= 180, "Fidèles",
+				                [@absence] <= 180, "Récents",
+				                [@jours] >= 5, "À relancer",
+				                "Perdus"
+				            ),
+				        "ordre",
+				            SWITCH(
+				                TRUE(),
+				                [@jours] >= 5 && [@absence] <= 180, 1,
+				                [@absence] <= 180, 2,
+				                [@jours] >= 5, 3,
+				                4
+				            )
+				    )
+

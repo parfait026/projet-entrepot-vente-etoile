@@ -1,0 +1,24 @@
+/// Identifiant du projet Google Cloud qui contient ventes_brut et ventes_dw.
+expression projet_bigquery = "entrepot-ventes" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 6d0f5c1e-3f0b-4f0c-9b53-6a1e2c7d8f90
+
+	annotation PBI_ResultType = Text
+
+expression ventes_brutes =
+			let
+			    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+			    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+			    Zone = Projet{[Name = "ventes_brut", Kind = "Schema"]}[Data],
+			    Lignes = Zone{[Name = "ventes_brutes", Kind = "Table"]}[Data],
+			    // Les étapes suivantes se calculent dans Power BI, comme avec le fichier Parquet.
+			    Locales = Table.StopFolding(Lignes),
+			    // Selon l'import, BigQuery ajoute un fuseau UTC à la date : on le retire sans changer l'heure.
+			    Resultat = Table.TransformColumns(Locales, {{"date_facture", each if _ is datetimezone then DateTimeZone.RemoveZone(_) else _}})
+			in
+			    Resultat
+	lineageTag: 7411bf6c-74d2-4480-a309-d29e781b2ce4
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

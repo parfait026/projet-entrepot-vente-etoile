@@ -1,0 +1,160 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "liste_segments",
+  "position": {
+    "x": 648,
+    "y": 184,
+    "z": 4000,
+    "height": 524,
+    "width": 616,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "client"
+                }
+              },
+              "queryRef": "segments_clients.client",
+              "nativeQueryRef": "client",
+              "displayName": "Client"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "segment"
+                }
+              },
+              "queryRef": "segments_clients.segment",
+              "nativeQueryRef": "segment",
+              "displayName": "Segment"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "dernier_achat"
+                }
+              },
+              "queryRef": "segments_clients.dernier_achat",
+              "nativeQueryRef": "dernier_achat",
+              "displayName": "Dernier achat"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "jours_d_achat"
+                }
+              },
+              "queryRef": "segments_clients.jours_d_achat",
+              "nativeQueryRef": "jours_d_achat",
+              "displayName": "Jours d'achat"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "CA brut du segment"
+                }
+              },
+              "queryRef": "segments_clients.CA brut du segment",
+              "nativeQueryRef": "CA brut du segment",
+              "displayName": "CA brut (£)"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "segments_clients"
+                  }
+                },
+                "Property": "CA brut du segment"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Les clients (cliquer sur un segment à gauche pour filtrer)'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

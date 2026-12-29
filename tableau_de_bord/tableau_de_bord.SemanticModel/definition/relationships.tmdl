@@ -1,0 +1,20 @@
+relationship 5a543fbf-3bd3-8818-1e14-ad5eca2c16d7
+	fromColumn: fait_ventes.cle_type_operation
+	toColumn: dim_type_operation.cle_type_operation
+
+relationship def1fcda-3830-0836-4ce3-ffb80a3a3a73
+	fromColumn: fait_ventes.cle_produit
+	toColumn: dim_produit.cle_produit
+
+relationship ea5a3783-e9d6-62a0-c0d6-c013410d09a6
+	fromColumn: fait_ventes.cle_pays
+	toColumn: dim_pays.cle_pays
+
+relationship 7fc9c856-97e8-3fcd-f790-5d738ea5a0c1
+	fromColumn: fait_ventes.cle_date
+	toColumn: dim_date.cle_date
+
+relationship 40abe40d-c79d-f919-8b5c-8fbd4405c3c4
+	fromColumn: fait_ventes.cle_client
+	toColumn: dim_client.cle_client
+

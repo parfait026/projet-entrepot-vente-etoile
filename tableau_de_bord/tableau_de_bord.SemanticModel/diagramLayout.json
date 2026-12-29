@@ -1,0 +1,164 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 184.48441414251869,
+            "y": 374.32927809059174
+          },
+          "nodeIndex": "controle_source",
+          "nodeLineageTag": "3010a995-5e87-4ad3-8da0-c4c0cc7df931",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 1
+        },
+        {
+          "location": {
+            "x": 574.91772999397176,
+            "y": 633.25457086596293
+          },
+          "nodeIndex": "dim_client",
+          "nodeLineageTag": "5f703314-5457-442e-ae8e-3735f7487035",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 2
+        },
+        {
+          "location": {
+            "x": 568,
+            "y": 0
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "f288fd29-68bf-4bb1-95d6-31e1ca067a97",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 8
+        },
+        {
+          "location": {
+            "x": 852,
+            "y": 74
+          },
+          "nodeIndex": "dim_pays",
+          "nodeLineageTag": "eb3503d0-e613-4b5f-9ecb-d2ee86e3f06f",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 3
+        },
+        {
+          "location": {
+            "x": 1277.9110878019374,
+            "y": 0
+          },
+          "nodeIndex": "dim_produit",
+          "nodeLineageTag": "81d0432f-e64e-433e-a888-22b174f04742",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 4
+        },
+        {
+          "location": {
+            "x": 1399.9847041147664,
+            "y": 470.37516574629211
+          },
+          "nodeIndex": "dim_type_operation",
+          "nodeLineageTag": "fc7a7a16-5d0a-42d6-870d-a4bb03997555",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 5
+        },
+        {
+          "location": {
+            "x": 959.28766992647343,
+            "y": 336
+          },
+          "nodeIndex": "fait_ventes",
+          "nodeLineageTag": "334cb496-54f2-464d-a730-9711250d34a9",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 6
+        },
+        {
+          "location": {
+            "x": 1710.0040365054294,
+            "y": 0
+          },
+          "nodeIndex": "ventes_nettoyees",
+          "nodeLineageTag": "b6c130f7-e196-4b57-ad91-88c1e73a86b4",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 7
+        },
+        {
+          "location": {
+            "x": 1809.5196223629107,
+            "y": 316.62728543298147
+          },
+          "nodeIndex": "tests_qualite",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1909.035208220392,
+            "y": 316.62728543298147
+          },
+          "nodeIndex": "pareto_clients",
+          "nodeLineageTag": "a228f805-8a34-50ac-8756-271d77ec5eaf",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2193.0352082203917,
+            "y": 266.62728543298147
+          },
+          "nodeIndex": "segments_clients",
+          "nodeLineageTag": "913f2d1d-b677-5b28-8630-26685e2bc2ec",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Toutes les tables",
+      "zoomValue": 40,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Toutes les tables",
+  "defaultDiagram": "Toutes les tables"
+}

@@ -1,0 +1,29 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-FR
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["ventes_brutes","ventes_nettoyees","dim_date","dim_client","dim_produit","dim_pays","dim_type_operation","fait_ventes","controle_source"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table ventes_nettoyees
+ref table dim_date
+ref table dim_client
+ref table dim_produit
+ref table dim_pays
+ref table dim_type_operation
+ref table fait_ventes
+ref table controle_source
+ref table tests_qualite
+ref table pareto_clients
+ref table segments_clients
+
+ref cultureInfo fr-FR
+

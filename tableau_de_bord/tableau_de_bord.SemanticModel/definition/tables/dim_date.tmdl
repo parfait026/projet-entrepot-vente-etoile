@@ -1,0 +1,128 @@
+table dim_date
+	lineageTag: f288fd29-68bf-4bb1-95d6-31e1ca067a97
+	dataCategory: Time
+
+	column cle_date
+		dataType: int64
+		formatString: 0
+		lineageTag: 65e74ebe-80ff-43d3-9723-81f0a79f6abf
+		summarizeBy: none
+		sourceColumn: cle_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_jour
+		dataType: dateTime
+		isKey
+		formatString: Long Date
+		lineageTag: a7ad989d-be14-4c2d-926c-1015a90b8f62
+		summarizeBy: none
+		sourceColumn: date_jour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: 2509193f-7d0f-4213-9382-6610c916f718
+		summarizeBy: none
+		sourceColumn: annee
+
+		annotation SummarizationSetBy = Automatic
+
+	column trimestre
+		dataType: int64
+		formatString: 0
+		lineageTag: 72a70186-a250-4dbe-b5ac-17486d3dd32a
+		summarizeBy: none
+		sourceColumn: trimestre
+
+		annotation SummarizationSetBy = Automatic
+
+	column mois
+		dataType: int64
+		formatString: 0
+		lineageTag: 374cfebe-2c20-43bd-a9e6-a14d7468161b
+		summarizeBy: none
+		sourceColumn: mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column nom_mois
+		dataType: string
+		lineageTag: 360c1155-7c34-4bd3-a093-7c21d2f59709
+		summarizeBy: none
+		sourceColumn: nom_mois
+		sortByColumn: mois
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column annee_mois
+		dataType: string
+		lineageTag: 585c82d5-5ea5-466a-96e9-a785369ec0b8
+		summarizeBy: none
+		sourceColumn: annee_mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column numero_jour
+		dataType: int64
+		formatString: 0
+		lineageTag: 985c8280-f2bd-4872-bcb5-d2b6df99db62
+		summarizeBy: none
+		sourceColumn: numero_jour
+
+		annotation SummarizationSetBy = Automatic
+
+	column nom_jour
+		dataType: string
+		lineageTag: ec30d591-7809-49ce-ba8d-6fbc8fee97cd
+		summarizeBy: none
+		sourceColumn: nom_jour
+		sortByColumn: numero_jour
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_weekend
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3ff5f5fa-d032-40c0-aa27-fcecdc309913
+		summarizeBy: none
+		sourceColumn: est_weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "ventes_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "dim_date", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"cle_date", "date_jour", "annee", "trimestre", "mois", "nom_mois", "annee_mois", "numero_jour", "nom_jour", "est_weekend"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"cle_date", Int64.Type},
+				        {"date_jour", type date},
+				        {"annee", Int64.Type},
+				        {"trimestre", Int64.Type},
+				        {"mois", Int64.Type},
+				        {"nom_mois", type text},
+				        {"annee_mois", type text},
+				        {"numero_jour", Int64.Type},
+				        {"nom_jour", type text},
+				        {"est_weekend", type logical}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

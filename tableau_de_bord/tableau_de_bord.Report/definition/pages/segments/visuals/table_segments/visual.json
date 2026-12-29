@@ -1,0 +1,145 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "table_segments",
+  "position": {
+    "x": 16,
+    "y": 496,
+    "z": 3000,
+    "height": 212,
+    "width": 616,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "segment"
+                }
+              },
+              "queryRef": "segments_clients.segment",
+              "nativeQueryRef": "segment",
+              "displayName": "Segment"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "Clients du segment"
+                }
+              },
+              "queryRef": "segments_clients.Clients du segment",
+              "nativeQueryRef": "Clients du segment",
+              "displayName": "Clients"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "CA brut du segment"
+                }
+              },
+              "queryRef": "segments_clients.CA brut du segment",
+              "nativeQueryRef": "CA brut du segment",
+              "displayName": "CA brut (£)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "segments_clients"
+                    }
+                  },
+                  "Property": "CA brut par client"
+                }
+              },
+              "queryRef": "segments_clients.CA brut par client",
+              "nativeQueryRef": "CA brut par client",
+              "displayName": "CA brut par client (£)"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "segments_clients"
+                  }
+                },
+                "Property": "segment"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Les segments en chiffres'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

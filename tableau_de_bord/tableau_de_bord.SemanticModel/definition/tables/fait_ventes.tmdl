@@ -1,0 +1,294 @@
+table fait_ventes
+	lineageTag: 334cb496-54f2-464d-a730-9711250d34a9
+
+	measure 'CA brut' =
+			
+			CALCULATE(
+			    SUM(fait_ventes[montant]),
+			    dim_type_operation[code_type] = "VENTE",
+			    dim_produit[est_marchandise] = TRUE()
+			)
+		formatString: \£#,0;-\£#,0;\£#,0
+		lineageTag: 953f7c75-25ba-42ec-87ef-de16be907771
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	measure 'Montant annulé' =
+			
+			-CALCULATE(
+			    SUM(fait_ventes[montant]),
+			    dim_type_operation[code_type] = "ANNULATION",
+			    dim_produit[est_marchandise] = TRUE()
+			)
+		formatString: \£#,0;-\£#,0;\£#,0
+		lineageTag: 43f9fce8-3fe0-41f0-8681-ec28c5432533
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	measure 'CA net' = [CA brut] - [Montant annulé]
+		formatString: \£#,0;-\£#,0;\£#,0
+		lineageTag: 27fc687f-2c97-4b4f-b56f-d7ca23e6ad8a
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	measure 'Taux d''annulation' = DIVIDE([Montant annulé], [CA brut])
+		lineageTag: 6fec3adb-26cb-452d-8467-fa318d845739
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'CA net année précédente' = CALCULATE([CA net], SAMEPERIODLASTYEAR(dim_date[date_jour]))
+		formatString: \£#,0;-\£#,0;\£#,0
+		lineageTag: d56cf727-1b2a-4f9c-a36f-224b96355bff
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	measure 'Évolution annuelle' = DIVIDE([CA net] - [CA net année précédente], [CA net année précédente])
+		lineageTag: d691c27a-d7d4-46f4-9525-245e09c15b9c
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Factures =
+			
+			CALCULATE(
+			    DISTINCTCOUNT(fait_ventes[numero_facture]),
+			    dim_type_operation[code_type] = "VENTE",
+			    dim_produit[est_marchandise] = TRUE()
+			)
+		formatString: 0
+		lineageTag: 8a74d7a5-230e-405d-8949-27a268c67165
+
+	measure 'Panier moyen' = DIVIDE([CA brut], [Factures])
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		lineageTag: 40c97cbb-19f3-44fb-a5b3-ad390f3fe22d
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	measure Clients =
+			
+			CALCULATE(
+			    DISTINCTCOUNT(fait_ventes[cle_client]),
+			    dim_type_operation[code_type] = "VENTE",
+			    dim_produit[est_marchandise] = TRUE(),
+			    KEEPFILTERS(dim_client[cle_client] <> -1)
+			)
+		formatString: 0
+		lineageTag: 9d72d4cd-a712-4725-9721-aaec87de19ad
+
+	measure 'Part des 10 % plus gros clients' =
+			
+			VAR identifies = FILTER(VALUES(dim_client[cle_client]), dim_client[cle_client] <> -1)
+			VAR nombre = ROUNDUP([Clients] * 0.1, 0)
+			VAR plus_gros = TOPN(nombre, identifies, [CA brut])
+			RETURN DIVIDE(CALCULATE([CA brut], plus_gros), CALCULATE([CA brut], identifies))
+		lineageTag: b48ec126-5f7c-4041-8ed3-7f3a58b356ca
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Jours d''achat' =
+			
+			CALCULATE(
+			    DISTINCTCOUNT(fait_ventes[cle_date]),
+			    dim_type_operation[code_type] = "VENTE",
+			    dim_produit[est_marchandise] = TRUE()
+			)
+		formatString: 0
+		lineageTag: 5b37911e-a2ce-40ac-8a4f-25617b19b358
+
+	measure 'Clients à relancer' =
+			
+			COUNTROWS(
+			    FILTER(
+			        dim_client,
+			        dim_client[cle_client] <> -1
+			            && NOT ISBLANK(dim_client[date_dernier_achat])
+			            && DATEDIFF(dim_client[date_dernier_achat], DATE(2011, 12, 9), DAY) > 180
+			            && [Jours d'achat] >= 5
+			    )
+			)
+		formatString: 0
+		lineageTag: ef4c9fa9-26bf-41af-b07a-f4bde64fe439
+
+	measure 'Taux de retour à 90 jours' =
+			
+			VAR arrivees =
+			    FILTER(
+			        dim_client,
+			        dim_client[date_premier_achat] >= DATE(2010, 1, 1)
+			            && dim_client[date_premier_achat] <= DATE(2011, 9, 10)
+			    )
+			VAR revenus =
+			    FILTER(
+			        arrivees,
+			        VAR premier = dim_client[date_premier_achat]
+			        RETURN
+			            NOT ISEMPTY(
+			                CALCULATETABLE(
+			                    fait_ventes,
+			                    dim_type_operation[code_type] = "VENTE",
+			                    FILTER(
+			                        ALL(dim_date),
+			                        dim_date[date_jour] > premier && dim_date[date_jour] <= premier + 90
+			                    )
+			                )
+			            )
+			    )
+			RETURN DIVIDE(COUNTROWS(revenus), COUNTROWS(arrivees))
+		lineageTag: dfb209b3-1acb-412b-8865-6e148049b5fc
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column id_ligne
+		dataType: int64
+		formatString: 0
+		lineageTag: bf89d526-3aa6-448c-be1d-0476f7dd5029
+		summarizeBy: sum
+		sourceColumn: id_ligne
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column cle_date
+		dataType: int64
+		formatString: 0
+		lineageTag: cefbaded-602e-4f27-b422-79101cc61ba0
+		summarizeBy: none
+		sourceColumn: cle_date
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column cle_client
+		dataType: int64
+		formatString: 0
+		lineageTag: d66014a3-e9c9-4d3d-8e75-4dcdc2734f20
+		summarizeBy: none
+		sourceColumn: cle_client
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column cle_produit
+		dataType: int64
+		formatString: 0
+		lineageTag: 8065d8b0-b416-4a5d-b453-1fe1924246f9
+		summarizeBy: none
+		sourceColumn: cle_produit
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column cle_pays
+		dataType: int64
+		formatString: 0
+		lineageTag: 9c1ad977-66f9-4e0e-a582-b490e3a177c9
+		summarizeBy: none
+		sourceColumn: cle_pays
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column cle_type_operation
+		dataType: int64
+		formatString: 0
+		lineageTag: 740ef46f-a505-4784-b8bc-c93cc47d307e
+		summarizeBy: none
+		sourceColumn: cle_type_operation
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column numero_facture
+		dataType: string
+		lineageTag: 8cafe7dd-4af6-4f34-9bfe-c52dcb719f6d
+		summarizeBy: none
+		sourceColumn: numero_facture
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column heure
+		dataType: int64
+		formatString: 0
+		lineageTag: 10fddd8f-2747-4030-8608-0f933d5eabe5
+		summarizeBy: sum
+		sourceColumn: heure
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantite
+		dataType: int64
+		formatString: 0
+		lineageTag: 16cdab4e-013b-40a6-b7f5-49314b77be26
+		summarizeBy: sum
+		sourceColumn: quantite
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column prix_unitaire
+		dataType: decimal
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		lineageTag: fc08dfe3-4607-4628-ae99-97bf94911656
+		summarizeBy: sum
+		sourceColumn: prix_unitaire
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	column montant
+		dataType: decimal
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		lineageTag: 785c8c4a-398f-49b2-97eb-4c3186df5a3b
+		summarizeBy: sum
+		sourceColumn: montant
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	partition fait_ventes = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "ventes_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "fait_ventes", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"id_ligne", "cle_date", "cle_client", "cle_produit", "cle_pays", "cle_type_operation", "numero_facture", "heure", "quantite", "prix_unitaire", "montant"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"id_ligne", Int64.Type},
+				        {"cle_date", Int64.Type},
+				        {"cle_client", Int64.Type},
+				        {"cle_produit", Int64.Type},
+				        {"cle_pays", Int64.Type},
+				        {"cle_type_operation", Int64.Type},
+				        {"numero_facture", type text},
+				        {"heure", Int64.Type},
+				        {"quantite", Int64.Type},
+				        {"prix_unitaire", Currency.Type},
+				        {"montant", Currency.Type}
+				    })
+				in
+				    Resultat
+
+	changedProperty = IsHidden
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

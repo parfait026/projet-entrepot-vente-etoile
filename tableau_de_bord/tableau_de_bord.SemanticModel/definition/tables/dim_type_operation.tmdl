@@ -1,0 +1,49 @@
+table dim_type_operation
+	lineageTag: fc7a7a16-5d0a-42d6-870d-a4bb03997555
+
+	column cle_type_operation
+		dataType: int64
+		formatString: 0
+		lineageTag: 551406f7-0b3b-4bec-95e7-3bcea2651d46
+		summarizeBy: none
+		sourceColumn: cle_type_operation
+
+		annotation SummarizationSetBy = Automatic
+
+	column code_type
+		dataType: string
+		lineageTag: 5f6151dc-1a7d-44a1-86e4-ba7128959f21
+		summarizeBy: none
+		sourceColumn: code_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column libelle
+		dataType: string
+		lineageTag: a23082e6-01a6-4797-b775-5c281d80e58b
+		summarizeBy: none
+		sourceColumn: libelle
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_type_operation = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "ventes_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "dim_type_operation", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"cle_type_operation", "code_type", "libelle"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"cle_type_operation", Int64.Type},
+				        {"code_type", type text},
+				        {"libelle", type text}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

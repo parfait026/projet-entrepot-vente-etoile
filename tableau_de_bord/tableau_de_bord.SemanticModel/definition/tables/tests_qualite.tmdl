@@ -1,0 +1,114 @@
+table tests_qualite
+	lineageTag: 986523f2-36c0-4bbe-90c1-b62a007d21dd
+
+	column numero
+		formatString: 0
+		lineageTag: 4c3a082a-0d95-40f7-b871-25d355dacc80
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [numero]
+
+		annotation SummarizationSetBy = Automatic
+
+	column test
+		lineageTag: c8ad9776-3c3b-4607-a33c-7630f52cacb6
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [test]
+
+		annotation SummarizationSetBy = Automatic
+
+	column anomalies
+		formatString: 0
+		lineageTag: 594c163b-a1c7-41d5-a97f-202c537eb065
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [anomalies]
+
+		annotation SummarizationSetBy = Automatic
+
+	column resultat
+		lineageTag: f47e66a3-b25d-4853-a3c9-5f0307f436ea
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [resultat]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition tests_qualite = calculated
+		mode: import
+		source = ```
+				
+				VAR lignes_faits = COUNTROWS(fait_ventes)
+				VAR montant_faits = SUM(fait_ventes[montant])
+				VAR lignes_source = MAX(controle_source[lignes_source])
+				VAR montant_source = MAX(controle_source[montant_source])
+				VAR lignes_copie_1 = MAX(controle_source[lignes_copie_1])
+				VAR montant_copie_1 = MAX(controle_source[montant_copie_1])
+				VAR lignes_copie_2 = MAX(controle_source[lignes_copie_2])
+				VAR montant_copie_2 = MAX(controle_source[montant_copie_2])
+				VAR orphelins =
+				    COUNTROWS(EXCEPT(DISTINCT(fait_ventes[cle_date]), DISTINCT(dim_date[cle_date])))
+				        + COUNTROWS(EXCEPT(DISTINCT(fait_ventes[cle_client]), DISTINCT(dim_client[cle_client])))
+				        + COUNTROWS(EXCEPT(DISTINCT(fait_ventes[cle_produit]), DISTINCT(dim_produit[cle_produit])))
+				        + COUNTROWS(EXCEPT(DISTINCT(fait_ventes[cle_pays]), DISTINCT(dim_pays[cle_pays])))
+				        + COUNTROWS(EXCEPT(DISTINCT(fait_ventes[cle_type_operation]), DISTINCT(dim_type_operation[cle_type_operation])))
+				VAR doublons_dimensions =
+				    COUNTROWS(dim_date) - DISTINCTCOUNT(dim_date[cle_date])
+				        + COUNTROWS(dim_client) - DISTINCTCOUNT(dim_client[cle_client])
+				        + COUNTROWS(dim_produit) - DISTINCTCOUNT(dim_produit[code_produit])
+				        + COUNTROWS(dim_pays) - DISTINCTCOUNT(dim_pays[nom_pays])
+				        + COUNTROWS(dim_type_operation) - DISTINCTCOUNT(dim_type_operation[code_type])
+				VAR ventes_invalides =
+				    COUNTROWS(
+				        FILTER(
+				            fait_ventes,
+				            fait_ventes[cle_type_operation] = 1
+				                && (fait_ventes[quantite] <= 0 || fait_ventes[prix_unitaire] <= 0)
+				        )
+				    )
+				VAR annulations_invalides =
+				    COUNTROWS(
+				        FILTER(
+				            fait_ventes,
+				            fait_ventes[cle_type_operation] = 2
+				                && fait_ventes[quantite] >= 0
+				                && RELATED(dim_produit[est_marchandise])
+				        )
+				    )
+				VAR a_classer = COUNTROWS(FILTER(dim_produit, dim_produit[categorie] = "À classer"))
+				VAR factures_incoherentes =
+				    COUNTROWS(
+				        FILTER(
+				            ADDCOLUMNS(
+				                DISTINCT(fait_ventes[numero_facture]),
+				                "@clients", CALCULATE(DISTINCTCOUNT(fait_ventes[cle_client])),
+				                "@pays", CALCULATE(DISTINCTCOUNT(fait_ventes[cle_pays]))
+				            ),
+				            [@clients] > 1 || [@pays] > 1
+				        )
+				    )
+				VAR dates_hors_periode =
+				    COUNTROWS(FILTER(fait_ventes, fait_ventes[cle_date] < 20091201 || fait_ventes[cle_date] > 20111209))
+				VAR resultats =
+				    UNION(
+				        ROW("numero", 1, "test", "Chargement : 1 067 371 lignes, comme dans le fichier source", "anomalies", ABS(lignes_source - 1067371)),
+				        ROW("numero", 2, "test", "Recouvrement : les deux copies ont autant de lignes et le même montant", "anomalies", ABS(lignes_copie_1 - lignes_copie_2) + IF(ABS(montant_copie_1 - montant_copie_2) < 0.01, 0, 1)),
+				        ROW("numero", 3, "test", "Aucune ligne perdue : faits = source - recouvrement", "anomalies", ABS(lignes_faits - (lignes_source - lignes_copie_1))),
+				        ROW("numero", 4, "test", "Aucun montant perdu, à 1 livre près", "anomalies", IF(ABS(montant_faits - (montant_source - montant_copie_1)) < 1, 0, 1)),
+				        ROW("numero", 5, "test", "Clé primaire unique : fait_ventes", "anomalies", lignes_faits - DISTINCTCOUNT(fait_ventes[id_ligne])),
+				        ROW("numero", 6, "test", "Clés uniques : les cinq dimensions", "anomalies", doublons_dimensions),
+				        ROW("numero", 7, "test", "Chaque ligne trouve sa date, son client, son produit, son pays et son type", "anomalies", orphelins + 0),
+				        ROW("numero", 8, "test", "Ventes : quantité et prix strictement positifs", "anomalies", ventes_invalides + 0),
+				        ROW("numero", 9, "test", "Annulations de marchandise : quantité toujours négative", "anomalies", annulations_invalides + 0),
+				        ROW("numero", 10, "test", "Tous les codes article sont classés", "anomalies", a_classer + 0),
+				        ROW("numero", 11, "test", "Une facture = un seul client et un seul pays", "anomalies", factures_incoherentes + 0),
+				        ROW("numero", 12, "test", "Dates entre le 1er décembre 2009 et le 9 décembre 2011", "anomalies", dates_hors_periode + 0)
+				    )
+				RETURN
+				    ADDCOLUMNS(resultats, "resultat", IF([anomalies] = 0, "OK", "ÉCHEC"))
+				 
+				```
+
+	annotation PBI_Id = f4ec4dd40ca24baf9b0b8d9cc9257b73
+

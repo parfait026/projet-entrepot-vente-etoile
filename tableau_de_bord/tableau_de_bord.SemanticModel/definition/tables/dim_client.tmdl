@@ -1,0 +1,73 @@
+table dim_client
+	lineageTag: 5f703314-5457-442e-ae8e-3735f7487035
+
+	column cle_client
+		dataType: int64
+		formatString: 0
+		lineageTag: 650ac84c-72f9-433f-b5fe-3aad36fd53b0
+		summarizeBy: none
+		sourceColumn: cle_client
+
+		annotation SummarizationSetBy = Automatic
+
+	column code_client
+		dataType: string
+		lineageTag: 8ad89ea1-2b27-4d79-97a7-ea77cd8a321c
+		summarizeBy: none
+		sourceColumn: code_client
+
+		annotation SummarizationSetBy = Automatic
+
+	column statut_client
+		dataType: string
+		lineageTag: 3115f017-1eda-40e2-9c2f-fc935b173635
+		summarizeBy: none
+		sourceColumn: statut_client
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_premier_achat
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: ef7fc420-9a45-4414-a614-8cbe6d69cf3d
+		summarizeBy: none
+		sourceColumn: date_premier_achat
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column date_dernier_achat
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: b40d8270-0d91-4dc2-9ddf-b890f05fb539
+		summarizeBy: none
+		sourceColumn: date_dernier_achat
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition dim_client = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "ventes_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "dim_client", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"cle_client", "code_client", "statut_client", "date_premier_achat", "date_dernier_achat"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"cle_client", Int64.Type},
+				        {"code_client", type text},
+				        {"statut_client", type text},
+				        {"date_premier_achat", type date},
+				        {"date_dernier_achat", type date}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,49 @@
+table dim_pays
+	lineageTag: eb3503d0-e613-4b5f-9ecb-d2ee86e3f06f
+
+	column cle_pays
+		dataType: int64
+		formatString: 0
+		lineageTag: 46e587b5-2707-41e4-a42f-fa166f2e0e2a
+		summarizeBy: none
+		sourceColumn: cle_pays
+
+		annotation SummarizationSetBy = Automatic
+
+	column nom_pays
+		dataType: string
+		lineageTag: 9d2f003f-72a3-47ec-af2b-1031b05bcde7
+		summarizeBy: none
+		sourceColumn: nom_pays
+
+		annotation SummarizationSetBy = Automatic
+
+	column zone
+		dataType: string
+		lineageTag: 438dbde8-4dab-4c23-85bc-a1e2618aeac9
+		summarizeBy: none
+		sourceColumn: zone
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_pays = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "ventes_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "dim_pays", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"cle_pays", "nom_pays", "zone"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"cle_pays", Int64.Type},
+				        {"nom_pays", type text},
+				        {"zone", type text}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

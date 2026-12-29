@@ -1,0 +1,171 @@
+table ventes_nettoyees
+	lineageTag: b6c130f7-e196-4b57-ad91-88c1e73a86b4
+
+	column id_ligne
+		dataType: int64
+		formatString: 0
+		lineageTag: 546f155e-84ac-4cef-94b3-594e921701c2
+		summarizeBy: sum
+		sourceColumn: id_ligne
+
+		annotation SummarizationSetBy = Automatic
+
+	column numero_facture
+		dataType: string
+		lineageTag: f5e1f52d-ffdf-44ca-b415-e3abcbd96ec9
+		summarizeBy: none
+		sourceColumn: numero_facture
+
+		annotation SummarizationSetBy = Automatic
+
+	column code_produit
+		dataType: string
+		lineageTag: bf07c942-3cf1-45da-b054-d1a30c30dd7c
+		summarizeBy: none
+		sourceColumn: code_produit
+
+		annotation SummarizationSetBy = Automatic
+
+	column description
+		dataType: string
+		lineageTag: 0d35fd59-ec9e-43f9-8185-482e91145b3b
+		summarizeBy: none
+		sourceColumn: description
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantite
+		dataType: int64
+		formatString: 0
+		lineageTag: 40c0e3a9-97d3-474f-81ad-889bf8c9a372
+		summarizeBy: sum
+		sourceColumn: quantite
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_facture
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 63d27b97-bf1e-4f80-91a5-ce9b31ea8815
+		summarizeBy: none
+		sourceColumn: date_facture
+
+		annotation SummarizationSetBy = Automatic
+
+	column prix_unitaire
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 401843f3-cbbc-4d97-b7e9-7e0a4ef5f754
+		summarizeBy: sum
+		sourceColumn: prix_unitaire
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	column id_client
+		dataType: double
+		lineageTag: f7ac5339-489d-4054-8d7a-ec3684646e89
+		summarizeBy: sum
+		sourceColumn: id_client
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column pays
+		dataType: string
+		lineageTag: 0222b20a-c098-4398-9a7b-278754d80c3a
+		summarizeBy: none
+		sourceColumn: pays
+
+		annotation SummarizationSetBy = Automatic
+
+	column feuille
+		dataType: string
+		lineageTag: 4a2400ed-faaf-4bdd-8291-2ce6656b9505
+		summarizeBy: none
+		sourceColumn: feuille
+
+		annotation SummarizationSetBy = Automatic
+
+	column type_operation
+		dataType: string
+		lineageTag: 4927ccca-3406-4557-8a2e-615e7a237fac
+		summarizeBy: none
+		sourceColumn: type_operation
+
+		annotation SummarizationSetBy = Automatic
+
+	column montant
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 5522a005-310d-4eff-bca6-4a94f60f84ce
+		summarizeBy: sum
+		sourceColumn: montant
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"fr-FR"}
+
+	partition ventes_nettoyees = m
+		mode: import
+		source = ```
+				let
+				    
+				Source = ventes_brutes,
+				    
+				// 1. Un type clair pour chaque colonne, des codes article en majuscules.
+				    
+				Typees = Table.TransformColumns(Source, {
+				        
+				{"id_ligne", Int64.From, Int64.Type},
+				        
+				{"numero_facture", each Text.From(_), type text},
+				        
+				{"code_produit", each Text.Upper(Text.Trim(Text.From(_))), type text},
+				        
+				{"description", each if _ = null or Text.Trim(Text.From(_)) = "" then null else Text.Trim(Text.From(_)), type nullable text},
+				        
+				{"date_facture", each DateTime.From(_, "en-US"), type datetime},
+				        
+				{"quantite", Int64.From, Int64.Type},
+				        
+				{"prix_unitaire", each Number.Round(Number.From(_), 4), Currency.Type},
+				        
+				{"id_client", each if _ = null then null else Int64.From(_), type nullable number},
+				        
+				{"pays", Text.Trim, type text}
+				    
+				}),
+				    
+				// 2. Les factures du 1er au 9 décembre 2010 sont dans les deux feuilles.
+				    
+				//    On garde celles de la feuille 2010-2011.
+				    
+				SansRecouvrement = Table.SelectRows(Typees, each
+				        
+				[feuille] = "Year 2010-2011" or [date_facture] < #datetime(2010, 12, 1, 0, 0, 0)),
+				    
+				// 3. Vente, annulation, ajustement ou ligne à prix nul ?
+				    
+				AvecType = Table.AddColumn(SansRecouvrement, "type_operation", each
+				        
+				if Text.StartsWith([numero_facture], "C") then "ANNULATION"
+				        
+				else if Text.StartsWith([numero_facture], "A") then "AJUSTEMENT_COMPTABLE"
+				        
+				else if [prix_unitaire] = 0 then "PRIX_ZERO"
+				        
+				else "VENTE", type text),
+				    
+				AvecMontant = Table.AddColumn(AvecType, "montant", each [quantite] * [prix_unitaire], Currency.Type)
+				in
+				    
+				AvecMontant
+				```
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
